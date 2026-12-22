@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
+import { useDatabaseSnapshot } from '../hooks/useDatabaseSnapshot';
 import { 
   Building, 
   Flat, 
@@ -116,14 +117,6 @@ const STORAGE_KEYS = {
   MAINTENANCE: 'estatevolt_maintenance_v4',
 };
 
-const LEGACY_STORAGE_KEYS = [
-  'estatevolt_buildings_v3',
-  'estatevolt_flats_v3',
-  'estatevolt_statements_v3',
-  'estatevolt_expenses_v3',
-  'estatevolt_maintenance_v3',
-];
-
 const parseSaved = <T,>(key: string, fallback: T): T => {
   const saved = localStorage.getItem(key);
   if (!saved) return fallback;
@@ -217,30 +210,16 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return source.map(statement => replacements.get(statement.id) || statement);
   };
 
-  useEffect(() => {
-    LEGACY_STORAGE_KEYS.forEach(key => localStorage.removeItem(key));
-  }, []);
-
-  // Sync to LocalStorage
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.BUILDINGS, JSON.stringify(buildings));
-  }, [buildings]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.FLATS, JSON.stringify(flats));
-  }, [flats]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.STATEMENTS, JSON.stringify(statements));
-  }, [statements]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(buildingExpenses));
-  }, [buildingExpenses]);
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.MAINTENANCE, JSON.stringify(maintenanceRequests));
-  }, [maintenanceRequests]);
+  const database = useDatabaseSnapshot(
+    { buildings, flats, statements, buildingExpenses, maintenanceRequests },
+    data => {
+      setBuildings(data.buildings);
+      setFlats(data.flats);
+      setStatements(data.statements);
+      setBuildingExpenses(data.buildingExpenses);
+      setMaintenanceRequests(data.maintenanceRequests);
+    },
+  );
 
   // Recalculate statement figures (Strictly Rent + Electricity + Last Month Balance)
   const recalculateStatement = (
@@ -788,12 +767,6 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const resetToSampleData = () => {
-    localStorage.removeItem(STORAGE_KEYS.BUILDINGS);
-    localStorage.removeItem(STORAGE_KEYS.FLATS);
-    localStorage.removeItem(STORAGE_KEYS.STATEMENTS);
-    localStorage.removeItem(STORAGE_KEYS.EXPENSES);
-    localStorage.removeItem(STORAGE_KEYS.MAINTENANCE);
-
     setBuildings([BHAGAT_NIWAS_BUILDING]);
     setFlats(BHAGAT_NIWAS_FLATS);
     setStatements(BHAGAT_NIWAS_STATEMENTS);
@@ -949,6 +922,15 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     document.body.removeChild(link);
   };
 
+  if (!database.ready) {
+    return (
+      <div role="status" className="p-6">
+        {database.status === 'error' ? database.message : 'Loading EstateVolt database…'}
+        {database.status === 'error' && <button onClick={database.retry} className="ml-3 underline">Retry</button>}
+      </div>
+    );
+  }
+
   return (
     <PropertyContext.Provider value={{
       buildings,
@@ -984,6 +966,13 @@ export const PropertyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       exportExpensesCSV,
       exportMaintenanceCSV,
     }}>
+      {database.status !== 'saved' && (
+        <div role="status" className="fixed bottom-3 right-3 z-50 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">
+          {database.status === 'saving' ? 'Saving to database…' : database.message}
+          {database.status === 'error' && <button onClick={database.retry} className="ml-3 underline">Retry</button>}
+          {database.status === 'conflict' && <button onClick={() => window.location.reload()} className="ml-3 underline">Reload</button>}
+        </div>
+      )}
       {children}
     </PropertyContext.Provider>
   );

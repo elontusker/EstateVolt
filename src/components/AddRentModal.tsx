@@ -325,7 +325,7 @@ export const AddRentModal: React.FC<AddRentModalProps> = ({
     });
 
     alert(
-      `Rent payment saved for Flat #${activeFlat.flatNumber} (${activeFlat.tenantName})!\n` +
+      `Rent payment entered for Flat #${activeFlat.flatNumber} (${activeFlat.tenantName})!\n` +
       `Rent: ${currency}${rentAmount.toLocaleString('en-IN')}\n` +
       `Electricity Bill: ${currency}${electricityBill.toFixed(2)} (${unitsConsumed} kWh)\n` +
       `Total Payable: ${currency}${totalAmount.toFixed(2)}\n` +

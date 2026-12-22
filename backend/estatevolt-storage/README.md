@@ -1,33 +1,37 @@
-# EstateVolt statement storage
+# EstateVolt SQLite persistence
 
-This standalone module stores monthly statements in SQLite using Node's built-in
-`node:sqlite` module. Tested with Node 24. It uses the app's flatId and month
-as the statement key and preserves the statement JSON, including payment
-and attachment fields.
+The Vite development and preview servers expose the application data endpoint.
+The React property context loads and saves buildings, flats, monthly statements,
+expenses and maintenance requests through that endpoint. Add Rent Payment
+updates the monthly statement in the context and is persisted automatically.
 
-## Local use
+## Running locally
 
-```js
-import { openStatementStore } from './backend/estatevolt-storage/store.mjs';
-const store = openStatementStore('./data/estatevolt.sqlite3');
-const statements = store.listStatements();
-// Save a complete statement object from the app's statement workflow.
-// store.saveStatement(statement);
-store.close();
-```
+Use Node 24 or newer, then install dependencies and run `pnpm dev`.
+The database is created at `data/estatevolt.sqlite3` on first use.
+Set `ESTATEVOLT_DB_PATH` to use another persistent file location.
+For a built app, run `pnpm build` followed by `pnpm preview`.
+A static file host alone cannot serve the database endpoint.
 
-Run the storage test with
+## Existing data
 
-```sh
-node --test backend/estatevolt-storage/store.test.mjs
-```
+When the database is empty, the first browser session initializes it from
+that browser's existing EstateVolt local data, or the app's sample data
+when no local data exists. Later sessions load the database. Existing browser
+storage is retained as a migration copy. Back up the database file before
+moving or replacing it.
 
-## Integration status
+Updates are serialized in the browser. If another session has saved a newer
+revision, the app displays a conflict message and asks the user to reload.
+Reloading discards that tab's unsaved changes.
 
-The existing React PropertyContext still uses its current persistence.
-The server-side store is available for integration, but the browser cannot
-import it directly. Connecting the app requires changes to its data flow and
-a server entry point. Existing app files have been left untouched.
-No existing browser data has been migrated. The database file is created
-when the store is opened. Use a persistent filesystem for the database.
+## Scope
 
+This is a local development integration. The endpoint has no account or
+permission enforcement. Do not use it for shared or production tenant data
+until the required access controls are implemented. The SQLite file requires
+persistent storage. The snapshot approach is intended for small installations.
+
+## Tests
+
+Run `node --test backend/estatevolt-storage/*.test.mjs`.

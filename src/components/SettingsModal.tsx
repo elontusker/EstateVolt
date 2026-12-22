@@ -439,7 +439,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <button
               type="button"
               onClick={() => {
-                if (confirm('Reset all buildings, tenants, billing, expenses, and maintenance data to the imported defaults?')) {
+                if (confirm('Reset the shared database’s buildings, tenants, billing, expenses, and maintenance data to the imported defaults? This affects all sessions.')) {
                   resetToSampleData();
                   onClose();
                 }
